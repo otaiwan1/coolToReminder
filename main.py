@@ -2,10 +2,11 @@ import argparse
 import sys
 import os
 import getpass
+import shutil
 import subprocess
 from src.auth import get_access_token
-from src.ical_parser import fetch_and_parse_ical
 from src.todo_client import TodoClient
+from src.cool_cli_client import CoolCliClient, CoolCliError
 from src.sync_engine import SyncEngine
 from src import config
 from src.logger import logger
@@ -17,18 +18,22 @@ def cmd_auth():
     logger.info("You can now run 'python main.py sync' to synchronize assignments.")
 
 def cmd_sync():
+    executable = shutil.which(os.path.expanduser(config.COOL_CLI_PATH))
+    if not executable:
+        logger.error("Could not find ntucool. Install it and set COOL_CLI_PATH to the cool executable.")
+        sys.exit(1)
+
+    logger.info("Loading assignments from NTU COOL CLI...")
+    try:
+        assignments, source_errors = CoolCliClient(executable).fetch_assignments()
+    except CoolCliError as exc:
+        logger.error(f"Could not synchronize NTU COOL assignments: {exc}")
+        sys.exit(1)
+
     logger.info("Checking authentication...")
-    token = get_access_token()
-    client = TodoClient(token)
-    
-    logger.info("Starting iCal synchronization...")
-    assignments = fetch_and_parse_ical(config.ICAL_FEED_URL)
-    
-    # Optional: Filter out past due assignments if desired
-    # For now, we sync everything parsed by the feed
-    
+    client = TodoClient(get_access_token())
     engine = SyncEngine(client)
-    engine.sync(assignments)
+    engine.sync(assignments, source_errors)
     logger.info("Synchronization complete!")
 
 def cmd_deploy():
