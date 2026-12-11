@@ -42,6 +42,15 @@ class TodoClient:
         resp.raise_for_status()
         return resp.json().get('id')
 
+    def list_task_bodies(self, list_id):
+        url = f"{self.base_url}/me/todo/lists/{list_id}/tasks?$select=id,body"
+        while url:
+            response = self.session.get(url, headers=self.headers, timeout=self.timeout)
+            response.raise_for_status()
+            page = response.json()
+            yield from page["value"]
+            url = page.get("@odata.nextLink")
+
     def create_task(self, list_id, assignment, reminder_minutes_before, extra_payload=None):
         """Create a new task in To Do."""
         payload = self._build_task_payload(assignment, reminder_minutes_before)
@@ -66,6 +75,14 @@ class TodoClient:
         response = self.session.patch(url, headers=self.headers, json=payload, timeout=self.timeout)
         if not response.ok:
             logger.error(f"Failed to update task '{assignment['title']}': {response.text}")
+        response.raise_for_status()
+
+    def update_task_status(self, list_id, task_id, status):
+        """Update only the completion status of an existing task."""
+        url = f"{self.base_url}/me/todo/lists/{list_id}/tasks/{task_id}"
+        response = self.session.patch(url, headers=self.headers, json={"status": status}, timeout=self.timeout)
+        if not response.ok:
+            logger.error(f"Failed to update task status for '{task_id}': {response.text}")
         response.raise_for_status()
 
     def delete_task(self, list_id, task_id):

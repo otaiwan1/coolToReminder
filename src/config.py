@@ -18,7 +18,8 @@ SCOPES = ["Tasks.ReadWrite"]
 TOKEN_CACHE_FILE = ".token_cache.json"
 
 # NTU Cool Settings
-ICAL_FEED_URL = os.getenv("ICAL_FEED_URL")
+COOL_BASE_URL = os.getenv("COOL_BASE_URL", "https://cool.ntu.edu.tw").rstrip("/")
+COOL_CLI_PATH = os.getenv("COOL_CLI_PATH", "").strip() or "cool"
 
 # Preferences
 TODO_LIST_NAME = os.getenv("TODO_LIST_NAME", "NTU Cool 作業")
